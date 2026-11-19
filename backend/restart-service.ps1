@@ -1,4 +1,4 @@
 
 Start-Sleep -Seconds 3
-Set-Location "E:\工作\HIS开发\其它相关文件\web\code\wtfk - doubao\backend"
-Start-Process -FilePath "node" -ArgumentList "dist/src/main.js" -RedirectStandardOutput "E:\工作\HIS开发\其它相关文件\web\code\wtfk - doubao\backend\backend-startup.log" -RedirectStandardError "E:\工作\HIS开发\其它相关文件\web\code\wtfk - doubao\backend\backend-startup.log" -WindowStyle Hidden
+Set-Location "F:\AI\新问题反馈系统\New_wtfk\backend"
+Start-Process -FilePath "node" -ArgumentList "dist/src/main.js" -RedirectStandardOutput "F:\AI\新问题反馈系统\New_wtfk\backend\backend-startup.log" -RedirectStandardError "F:\AI\新问题反馈系统\New_wtfk\backend\backend-startup.log" -WindowStyle Hidden

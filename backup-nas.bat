@@ -1,7 +1,7 @@
 @echo off
 chcp 65001 >nul
 title WTFK Backup to NAS
-cd /d E:\工作\HIS开发\新问题反馈系统\New_wtfk
+cd /d F:\AI\新问题反馈系统\New_wtfk
 
 :: extract version from version.ts
 for /f "tokens=2 delims='" %%a in ('findstr /r APP_VERSION frontend\src\version.ts') do set VER=%%a

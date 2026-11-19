@@ -2,7 +2,7 @@
 
 ## 项目定位
 HIS 问题反馈系统（Vue3 + Element Plus 前端 / NestJS + TypeORM 后端），团队新老技术衔接的练手项目 + 公司内部小项目。
-工作目录：`E:\工作\HIS开发\新问题反馈系统\New_wtfk`
+工作目录：`F:\AI\新问题反馈系统\New_wtfk`
 
 ## 常用命令
 - 前端 dev：`cd frontend && npm run dev`（端口 5173）

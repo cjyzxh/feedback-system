@@ -1,6 +1,6 @@
 
         @echo off
         timeout /t 3 /nobreak >nul
-        cd /d "E:\工作\HIS开发\其它相关文件\web\code\wtfk - doubao\backend"
-        start "" node dist/src/main.js > "E:\工作\HIS开发\其它相关文件\web\code\wtfk - doubao\backend\backend-error.log" 2>&1
+        cd /d "F:\AI\新问题反馈系统\New_wtfk\backend"
+        start "" node dist/src/main.js > "F:\AI\新问题反馈系统\New_wtfk\backend\backend-error.log" 2>&1
       

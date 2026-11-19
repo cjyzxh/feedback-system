@@ -2,9 +2,9 @@
 # 在 backend/.env 中追加 ffmpeg 路径配置（幂等：已存在则更新）
 import io, os, re
 
-ENV = r"E:\工作\HIS开发\新问题反馈系统\New_wtfk\backend\.env"
-FFMPEG = r"E:\工作\HIS开发\新问题反馈系统\New_wtfk\docs\工具\ffmpeg\bin\ffmpeg.exe"
-FFPROBE = r"E:\工作\HIS开发\新问题反馈系统\New_wtfk\docs\工具\ffmpeg\bin\ffprobe.exe"
+ENV = r"F:\AI\新问题反馈系统\New_wtfk\backend\.env"
+FFMPEG = r"F:\AI\新问题反馈系统\New_wtfk\docs\工具\ffmpeg\bin\ffmpeg.exe"
+FFPROBE = r"F:\AI\新问题反馈系统\New_wtfk\docs\工具\ffmpeg\bin\ffprobe.exe"
 
 with io.open(ENV, "r", encoding="utf-8-sig") as f:
     text = f.read()

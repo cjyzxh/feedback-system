@@ -1,5 +1,5 @@
 <template>
-  <div class="check-page">
+  <div class="check-page" ref="pageRef" :style="{ '--top-h': topHeight + 'px' }">
     <!-- 上部：测试问题表单 -->
     <el-card class="form-card">
       <div class="form-content">
@@ -67,7 +67,7 @@
           </el-col>
         </el-row>
         <!-- 第二行：问题说明、测试说明、处理意见、测试结果（等高显示） -->
-        <el-row :gutter="16">
+        <el-row :gutter="16" class="detail-row">
           <el-col :span="6">
             <div class="info-item large">
               <div class="info-label big">问题说明</div>
@@ -89,7 +89,7 @@
           <el-col :span="6">
             <div class="info-item large">
               <div class="info-label big required">测试结果</div>
-              <div style="display:flex; align-items:flex-start; gap:6px; width:100%">
+              <div class="detail-input-row">
                 <el-input
                 class="test-result-input"
                 v-model="form.shouhoucs"
@@ -125,6 +125,11 @@
       <el-input v-model="zoomState.model[zoomState.field]" type="textarea" :rows="18" :readonly="zoomState.readonly" resize="none" />
       <div style="color:#909399; font-size:12px; margin-top:8px;">{{ zoomState.readonly ? '只读查看：关闭后自动回到原内容' : '可编辑：修改后自动同步回原输入框' }}</div>
     </el-dialog>
+
+    <!-- 上下区域分隔条：按住拖动调整高度，双击恢复默认 -->
+    <div class="splitter" title="拖动调整上下区域高度，双击恢复默认" @mousedown.prevent="startResize" @dblclick="resetTopHeight">
+      <span class="splitter-bar"></span>
+    </div>
 
     <!-- 下部：待测试问题列表 -->
     <el-card class="table-card">
@@ -355,6 +360,68 @@ const openZoom = (title: string, model: any, field: string, readonly = false) =>
   zoomState.visible = true
 }
 // ============ 文本框双击放大结束 ============
+
+// ============ 上下区域拖动调整高度 ============
+// 上半部分高度存 localStorage，刷新后保持；拖动分隔条实时改，双击恢复默认
+const pageRef = ref<HTMLElement>()
+const TOP_H_KEY = 'wtfk:testcheck:topH'
+const DEFAULT_TOP_H = 340   // 默认上半部分高度（px，布局像素）
+const MIN_TOP_H = 240       // 上半部分最小高度
+const MIN_TABLE_H = 180     // 下半部分列表至少保留的高度
+
+const readTopH = () => {
+  const v = parseInt(localStorage.getItem(TOP_H_KEY) || '', 10)
+  return Number.isFinite(v) && v >= MIN_TOP_H ? v : DEFAULT_TOP_H
+}
+const topHeight = ref(readTopH())
+
+let draging = false
+let dragStartY = 0
+let dragStartH = 0
+let dragScale = 1   // 整页被 layout 用 transform:scale 缩放过，鼠标位移要换算回布局像素
+
+const clampTopH = (h: number) => {
+  const pageH = pageRef.value?.offsetHeight || window.innerHeight
+  const maxH = Math.max(MIN_TOP_H, pageH - MIN_TABLE_H)
+  return Math.round(Math.min(Math.max(h, MIN_TOP_H), maxH))
+}
+
+const onDragMove = (e: MouseEvent) => {
+  if (!draging) return
+  topHeight.value = clampTopH(dragStartH + (e.clientY - dragStartY) / dragScale)
+}
+
+const onDragEnd = () => {
+  if (!draging) return
+  draging = false
+  document.body.style.cursor = ''
+  document.body.style.userSelect = ''
+  window.removeEventListener('mousemove', onDragMove)
+  window.removeEventListener('mouseup', onDragEnd)
+  localStorage.setItem(TOP_H_KEY, String(topHeight.value))
+  relayoutTable()
+}
+
+const startResize = (e: MouseEvent) => {
+  draging = true
+  dragStartY = e.clientY
+  dragStartH = topHeight.value
+  const el = pageRef.value
+  dragScale = el && el.offsetWidth ? (el.getBoundingClientRect().width / el.offsetWidth) || 1 : 1
+  document.body.style.cursor = 'row-resize'
+  document.body.style.userSelect = 'none'
+  window.addEventListener('mousemove', onDragMove)
+  window.addEventListener('mouseup', onDragEnd)
+}
+
+const resetTopHeight = () => {
+  topHeight.value = DEFAULT_TOP_H
+  localStorage.setItem(TOP_H_KEY, String(DEFAULT_TOP_H))
+  relayoutTable()
+}
+
+const onWindowResize = () => { topHeight.value = clampTopH(topHeight.value) }
+// ============ 拖动调整结束 ============
 
 // ============ 核心：加载待测试问题列表 ============
 // 本页显示"待测试"的问题：工程师已处理完(gongchengsbz='Y') 但还没测试(shouhoubz='N')
@@ -680,8 +747,16 @@ onMounted(() => {
   window.addEventListener('page-scale-applied', relayoutTable)
   // 等 layout 完成缩放后再布局一次（路由切换回来时固定列可能错位）
   nextTick(() => setTimeout(relayoutTable, 350))
+  // 初始按窗口大小夹一次已保存的高度，窗口变化时也重新夹
+  nextTick(onWindowResize)
+  window.addEventListener('resize', onWindowResize)
 })
-onUnmounted(() => window.removeEventListener('page-scale-applied', relayoutTable))
+onUnmounted(() => {
+  window.removeEventListener('page-scale-applied', relayoutTable)
+  window.removeEventListener('resize', onWindowResize)
+  window.removeEventListener('mousemove', onDragMove)
+  window.removeEventListener('mouseup', onDragEnd)
+})
 
 </script>
 
@@ -723,23 +798,30 @@ onUnmounted(() => window.removeEventListener('page-scale-applied', relayoutTable
 /* 查看图片 - 莫兰迪黄（柔和、温暖，表示查看浏览） */
 .header-right { display: flex; align-items: center; gap: 12px; }
 .card-header span { display: flex; align-items: center; gap: 8px; font-weight: 600; }
-.form-card { flex-shrink: 0; margin: 0; }
-.form-card :deep(.el-card__body) { padding-top: 12px; padding-bottom: 1px; padding-left: 20px; padding-right: 20px; }
-.form-content { display: flex; flex-direction: column; gap: 12px; }
+.form-card { flex-shrink: 0; margin: 0; height: var(--top-h, 340px); display: flex; flex-direction: column; }
+/* 上下区域分隔条：拖动改变上半部分高度 */
+.splitter { flex-shrink: 0; height: 10px; display: flex; align-items: center; cursor: row-resize; }
+.splitter-bar { width: 100%; height: 3px; border-radius: 2px; background: #dcdfe6; transition: background .15s; }
+.splitter:hover .splitter-bar { background: var(--el-color-primary); }
+.form-card :deep(.el-card__body) { flex: 1; min-height: 0; padding-top: 12px; padding-bottom: 1px; padding-left: 20px; padding-right: 20px; }
+.form-content { display: flex; flex-direction: column; gap: 12px; height: 100%; }
+.detail-row { flex: 1; min-height: 0; }
+.detail-row :deep(.el-col) { height: 100%; }
 .basic-info { margin-bottom: 8px; }
 .info-item { background: #f8f9fa; padding: 8px 12px; border-radius: 6px; }
 .info-item.small { padding: 6px 8px; }
 .info-item.small .info-value { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.info-item.large { padding: 12px 16px; background: #fff; border: 1px solid #e4e7ed; height: 180px; display: flex; flex-direction: column; }
+.info-item.large { padding: 12px 16px; background: #fff; border: 1px solid #e4e7ed; height: 100%; min-height: 0; display: flex; flex-direction: column; }
 .info-label { font-size: calc(var(--el-font-size-base) - 3px); color: #909399; margin-bottom: 4px; white-space: nowrap; }
 .info-label.big { font-size: calc(var(--el-font-size-base) - 1px); font-weight: 600; color: #303133; }
 .info-label.required::before { content: '*'; color: #f56c6c; margin-right: 4px; }
 .info-value { font-size: calc(var(--el-font-size-base) - 2px); color: #303133; font-weight: 500; }
 .info-value.textarea { white-space: pre-wrap; word-break: break-all; flex: 1; overflow-y: auto; overflow-x: hidden; }
 .large-text { font-size: var(--el-font-size-base); line-height: 1.6; }
-.test-result-input { flex: 1; display: flex; flex-direction: column; }
-.test-result-input :deep(.el-textarea) { flex: 1; }
-.test-result-input :deep(.el-textarea__inner) { height: 138px !important; min-height: 138px !important; max-height: 138px !important; overflow-y: auto; resize: none; }
+.detail-input-row { display: flex; align-items: stretch; gap: 6px; width: 100%; flex: 1; min-height: 0; }
+.test-result-input { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.test-result-input :deep(.el-textarea) { flex: 1; min-height: 0; }
+.test-result-input :deep(.el-textarea__inner) { height: 100% !important; min-height: 0 !important; max-height: none !important; overflow-y: auto; resize: none; }
 /* 可双击放大的文本框：鼠标提示 */
 .zoomable { cursor: zoom-in; }
 /* 意见区按钮列：与问题处理页一致（选择模板/上传附件/查看图片同宽左对齐） */

@@ -128,35 +128,54 @@
     </div>
 
     <!-- 个人信息编辑弹窗 -->
-    <el-dialog v-model="profileDialogVisible" title="个人信息" width="500px">
-      <el-form ref="profileFormRef" :model="profileForm" :rules="profileRules" label-width="100px">
-        <el-form-item label="用户名">
-          <el-input v-model="profileForm.username" disabled />
-        </el-form-item>
-        <el-form-item label="姓名">
-          <el-input v-model="profileForm.realName" disabled />
-        </el-form-item>
-        <el-form-item label="角色">
-          <el-input v-model="profileForm.role" disabled />
-        </el-form-item>
-        <el-form-item label="状态">
-          <el-input :value="profileForm.status === 1 ? '正常' : '禁用'" disabled />
-        </el-form-item>
-        <el-form-item label="性别" prop="gender">
-          <el-radio-group v-model="profileForm.gender">
-            <el-radio value="男">男</el-radio>
-            <el-radio value="女">女</el-radio>
-          </el-radio-group>
-        </el-form-item>
-        <el-form-item label="出生日期" prop="birthDate">
-          <el-date-picker v-model="profileForm.birthDate" type="date" placeholder="选择出生日期" value-format="YYYY-MM-DD" style="width:100%" />
-        </el-form-item>
-        <el-form-item label="手机号" prop="phone">
-          <el-input v-model="profileForm.phone" />
-        </el-form-item>
-        <el-form-item label="邮箱" prop="email">
-          <el-input v-model="profileForm.email" />
-        </el-form-item>
+    <el-dialog v-model="profileDialogVisible" title="个人信息" width="688px">
+      <el-form ref="profileFormRef" :model="profileForm" :rules="profileRules" label-width="100px" class="profile-form">
+        <!-- 基本信息两列排布：一行两个，省掉一半纵向空间 -->
+        <el-row :gutter="16">
+          <el-col :span="12">
+            <el-form-item label="用户名">
+              <el-input v-model="profileForm.username" disabled />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="姓名">
+              <el-input v-model="profileForm.realName" disabled />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="角色">
+              <el-input v-model="profileForm.role" disabled />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="状态">
+              <el-input :value="profileForm.status === 1 ? '正常' : '禁用'" disabled />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="性别" prop="gender">
+              <el-radio-group v-model="profileForm.gender">
+                <el-radio value="男">男</el-radio>
+                <el-radio value="女">女</el-radio>
+              </el-radio-group>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="出生日期" prop="birthDate">
+              <el-date-picker v-model="profileForm.birthDate" type="date" placeholder="选择出生日期" value-format="YYYY-MM-DD" style="width:100%" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="手机号" prop="phone">
+              <el-input v-model="profileForm.phone" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="邮箱" prop="email">
+              <el-input v-model="profileForm.email" />
+            </el-form-item>
+          </el-col>
+        </el-row>
         <el-form-item label="界面风格">
           <el-radio-group v-model="profileForm.themeMode" @change="handleProfileThemeChange">
             <el-radio value="">跟随系统</el-radio>
@@ -1116,6 +1135,10 @@ onUnmounted(() => {
   white-space: normal !important;
   flex-wrap: wrap !important;
 }
+/* 个人信息弹窗：加宽后选项组保持单行，不折行 */
+.profile-form :deep(.el-radio-group) { flex-wrap: nowrap; }
+.profile-form :deep(.el-radio) { margin-right: 20px; }
+.profile-form :deep(.el-radio:last-child) { margin-right: 0; }
 .layout-container { display: flex; background: #f5f7fa; }
 .sidebar { width: 158px; --el-menu-collapse-width: 64px; background: #ffffff; color: #303133; border-right: 1px solid #e4e7ed; box-shadow: 2px 0 8px rgba(0,0,0,0.04); transition: width 0.3s ease; flex-shrink: 0; display: flex; flex-direction: column; }
 .sidebar .el-menu { flex: 1; }

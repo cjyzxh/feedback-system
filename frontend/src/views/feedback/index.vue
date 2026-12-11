@@ -1025,7 +1025,13 @@ const handleAdd = async () => {
     currentUser = localStorage.getItem('username') || ''
   }
   
-  // 重置表单为初始值
+  // 重置表单为初始值：先删除编辑时 Object.assign 动态挂入、不在 formBase 里的键
+  // （如 gongcscs、taolunbz、shouhoubz 等），再整体归位，
+  // 避免逐字段重置漏清导致新增记录残留上一条编辑的数据
+  Object.keys(form).forEach((k) => {
+    if (!(k in formBase)) delete (form as any)[k]
+  })
+  Object.assign(form, formBase)
   form.id = 0
   form.lsh = 0
   form.banben = 'HIS问题'   // 版本默认 HIS问题

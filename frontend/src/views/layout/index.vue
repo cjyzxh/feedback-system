@@ -223,7 +223,7 @@ import { ElMessage, ElNotification } from 'element-plus'
 import { ChatDotRound, Tools, CircleCheck, Setting, DataAnalysis, User, UserFilled, Position, Grid, Document, Key, Bell, TrendCharts, Fold, Expand } from '@element-plus/icons-vue'
 import { authApi } from '@/api'
 import axios from 'axios'
-import { clearToken } from '@/utils/auth'
+import { clearToken, getToken } from '@/utils/auth'
 import { applySystemFontSize, applyFontSize, FONT_SIZE_LABELS } from '@/utils/theme'
 
 const router = useRouter()
@@ -538,7 +538,8 @@ let statusFallbackTimer: ReturnType<typeof setInterval> | null = null
 const startStatusStream = () => {
   try {
     if (statusStream) return
-    statusStream = new EventSource('/api/feedback/status-stream')
+    // EventSource 无法携带请求头，token 走查询参数（后端 JwtStrategy 已支持 ?token=）
+    statusStream = new EventSource('/api/feedback/status-stream?token=' + encodeURIComponent(getToken() || ''))
     // 后端把 {type:'changed'|'remind'} 映射为 SSE 自定义事件，用 addEventListener 接收
     // changed：主表数据变化 → 刷新右上角统计
     statusStream.addEventListener('changed', () => { loadStatusCount() })

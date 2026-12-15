@@ -1,13 +1,13 @@
 // 1. 引入需要的工具（相当于 VB6 里的 引用控件、API函数）
-import { Controller, Post, Get, Body, UseGuards, Request } from '@nestjs/common';
+import { Controller, Post, Get, Body } from '@nestjs/common';
 import { AuthService } from './auth.service'; // 引入业务逻辑（核心办事员）
 import { LoginDto, SmsLoginDto, SendCodeDto } from './dto/auth.dto'; // 引入数据格式校验
-import { JwtAuthGuard } from './guards/jwt-auth.guard'; // 引入登录验证守卫
+import { Public } from '../../common/decorators/public.decorator';
 
 // 2. 定义控制器
 // @Controller('auth') = 访问地址前缀：/api/auth
-// 所有接口都要在前面加上 /api/auth
-// 比如 login → /api/auth/login
+// 全局 JWT 守卫下，仅登录页用到的接口标 @Public 匿名开放；
+// session-check 交由全局守卫鉴权（token 失效/被顶号自动 401）
 @Controller('auth')
 export class AuthController {
 
@@ -18,6 +18,7 @@ export class AuthController {
   // 🔥 【账号密码登录】最重要的接口！你的前端按钮就是调用这个！
   // 访问地址：POST /api/auth/login
   // ======================================================
+  @Public()
   @Post('login')
   async login(@Body() loginDto: LoginDto) {
     // @Body() loginDto = 接收前端传来的 用户名、密码
@@ -50,6 +51,7 @@ export class AuthController {
   // 地址：GET /api/auth/captcha
   // 返回：codeId（验证码标识）+ svg（图片内容）
   // ======================================================
+  @Public()
   @Get('captcha')
   async getCaptcha() {
     const result = this.authService.createCaptcha();
@@ -64,6 +66,7 @@ export class AuthController {
   // 发送短信验证码
   // 地址：POST /api/auth/send-code
   // ======================================================
+  @Public()
   @Post('send-code')
   async sendCode(@Body() sendCodeDto: SendCodeDto) {
     // 接收手机号，调用service发送验证码
@@ -79,6 +82,7 @@ export class AuthController {
   // 短信验证码登录
   // 地址：POST /api/auth/login-sms
   // ======================================================
+  @Public()
   @Post('login-sms')
   async loginSms(@Body() smsLoginDto: SmsLoginDto) {
     // 接收手机号+验证码，去登录
@@ -91,44 +95,11 @@ export class AuthController {
   }
 
   // ======================================================
-  // 获取当前登录用户信息
-  // 地址：GET /api/auth/userInfo
-  // ======================================================
-  @Get('userInfo')
-  async getUserInfo(@Request() req) {
-    // 登录成功后，前端会调用这个接口获取用户信息
-    // 现在是测试写死的，返回固定管理员账号
-    return {
-      code: 200,
-      message: 'success',
-      data: {
-        id: 1,
-        username: 'admin',
-        xingming: '管理员'
-      },
-    };
-  }
-
-  // ======================================================
-  // 退出登录
-  // 地址：POST /api/auth/logout
-  // ======================================================
-  @Post('logout')
-  async logout() {
-    return {
-      code: 200,
-      message: '退出成功',
-      data: null,
-    };
-  }
-
-  // ======================================================
   // 会话有效性轻量校验（前端每 30 秒轮询一次，用于登录互斥）
   // 地址：GET /api/auth/session-check
-  // 说明：挂了 JwtAuthGuard，token 无效/被顶下线时返回 401（code=SESSION_KICKED），
+  // 说明：由全局 JWT 守卫鉴权，token 无效/被顶下线时返回 401（code=SESSION_KICKED），
   //       有效时返回 { valid: true }，前端据此判断是否需要登出
   // ======================================================
-  @UseGuards(JwtAuthGuard)
   @Get('session-check')
   async sessionCheck() {
     return {

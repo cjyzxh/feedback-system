@@ -387,6 +387,22 @@ const handleLogin = async () => {
       const expectedPassword = `${year}${month}${day}X`
       
       if (loginForm.password === expectedPassword) {
+        // ========== 内置超管定位：仅用于"安全模式"（数据库连接失败时修复配置） ==========
+        // 后端已启用全局登录守卫，正常模式下伪造的 super-admin-token 无法调用任何接口；
+        // 正常模式下必须用真实管理员账号登录（后端 AdminGuard 认账号角色）
+        let inSafeMode = true
+        try {
+          const st = await fetch('/api/config/status')
+          if (st.status === 401 || st.status === 403) inSafeMode = false  // 守卫在正常工作=正常模式
+          else if (st.ok) inSafeMode = (await st.json()).isSafeMode === true
+        } catch (e) {
+          inSafeMode = true  // 后端完全不可达，视为恢复场景放行进入设置页
+        }
+        if (!inSafeMode) {
+          ElMessage.error('数据库连接正常，内置 admin 仅供安全模式恢复使用，请使用真实管理员账号登录')
+          loading.value = false
+          return
+        }
         // 内置超级用户登录成功，不连接数据库
         const superAdminUser = {
           id: 0,

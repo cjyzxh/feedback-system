@@ -185,9 +185,11 @@ export class DictService {
         .orderBy('c.YHMC', 'ASC');
       if (keyword) {
         // 命名参数由 TypeORM 按数据库方言自动转换（SQL Server→@kw1，MySQL→?）
-        qb.andWhere('(c.YHMC LIKE :kw1 OR c.PYM LIKE :kw2)', {
-          kw1: `%${keyword}%`,
-          kw2: `%${keyword.toUpperCase()}%`
+        // 转义 LIKE 通配符（% _ [），避免用户输入 % 拖全表
+        const esc = keyword.replace(/[%_\\[\]]/g, (m) => '\\' + m);
+        qb.andWhere(`(c.YHMC LIKE :kw1 ESCAPE '\\' OR c.PYM LIKE :kw2 ESCAPE '\\')`, {
+          kw1: `%${esc}%`,
+          kw2: `%${esc.toUpperCase()}%`
         });
       }
       const results = await qb.getRawMany();

@@ -8,6 +8,7 @@ import './styles/theme-dark.css'   // 深色主题覆盖（body.theme-dark，深
 import * as ElementPlusIconsVue from '@element-plus/icons-vue'
 import App from './App.vue'
 import router from './router'
+import { applyAuthInterceptors } from './api'
 
 // 应用已保存的界面风格（莫兰迪/浅色/深色）
 // 类似于 VB6 中读取 INI 配置加载窗体主题
@@ -20,16 +21,9 @@ if (savedTheme === 'light') {
 // morandi 为默认主题，不加 class
 
 // 全局 axios：业务页面（feedback/test/testcheck 等）多用全局 axios 而非 @/api 实例，
-// 写操作（增删改）成功时广播事件，layout 收到后刷新右上角"我的处理状态"统计
-// （SSE 之外的本地保险，确保操作后立即刷新）
-axios.interceptors.response.use((response) => {
-  const m = (response.config.method || '').toUpperCase()
-  const u = response.config.url || ''
-  if ((m === 'POST' || m === 'PUT' || m === 'DELETE') && u.includes('/feedback')) {
-    window.dispatchEvent(new CustomEvent('feedback-data-changed'))
-  }
-  return response
-})
+// 后端已启用全局登录守卫，必须给默认 axios 挂上与 @/api 相同的拦截器
+// （自动带 token、401 统一登出跳转、写操作广播刷新统计）
+applyAuthInterceptors(axios)
 
 // 创建 Vue 应用实例
 // 类似于 VB6 中启动应用程序

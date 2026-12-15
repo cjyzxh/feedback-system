@@ -8,7 +8,6 @@ import FeedbackList from '@/views/feedback/index.vue'
 import TestHandle from '@/views/test/index.vue'
 import TestCheck from '@/views/testcheck/index.vue'
 import Settings from '@/views/settings/index.vue'
-// import StaffManage from '@/views/settings/staff.vue'  // 已停用：人员维护页（人员数据源改为 sys_user）
 import ModuleManage from '@/views/settings/module.vue'
 import FormManage from '@/views/settings/form.vue'
 import TemplateManage from '@/views/settings/template.vue'
@@ -54,7 +53,6 @@ const routes: RouteRecordRaw[] = [
         redirect: '/settings',
         children: [
           { path: '', name: 'SettingsHome', component: Settings, meta: { title: '系统管理', permission: 'settings' } },
-          // { path: 'staff', name: 'StaffManage', component: StaffManage, meta: { title: '人员维护', permission: 'settings' } },  // 已停用
           { path: 'module', name: 'ModuleManage', component: ModuleManage, meta: { title: '模块维护', permission: 'settings' } },
           { path: 'form', name: 'FormManage', component: FormManage, meta: { title: '窗体维护', permission: 'settings' } },
           { path: 'template', name: 'TemplateManage', component: TemplateManage, meta: { title: '模板维护', permission: 'settings' } },

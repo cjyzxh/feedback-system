@@ -1,7 +1,10 @@
-import { Controller, Get, Post, Put, Delete, Body, Param, Query } from '@nestjs/common';
+import { Controller, Get, Post, Put, Delete, Body, Param, Query, UseGuards } from '@nestjs/common';
 import { RoleService } from './role.service';
+import { AdminGuard } from '../auth/guards/admin.guard';
 
+// 角色管理为管理员功能（角色定义直接决定全站权限），全部接口要求管理员
 @Controller('roles')
+@UseGuards(AdminGuard)
 export class RoleController {
   constructor(private readonly roleService: RoleService) {}
 

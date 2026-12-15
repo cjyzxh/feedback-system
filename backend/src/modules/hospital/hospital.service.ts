@@ -1,39 +1,13 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, DataSource } from 'typeorm';
+import { Repository } from 'typeorm';
 import { Hospital } from './hospital.entity';
-
-// 中文转拼音工具函数
-function getPinyin(name: string): string {
-  if (!name) return '';
-  
-  const pinyinMap: Record<string, string> = {
-    '北': 'B', '上': 'S', '广': 'G', '浙': 'Z', '江': 'J', '福': 'F', '四': 'S',
-    '湖': 'H', '安': 'A', '陕': 'S', '辽': 'L', '吉': 'J', '黑': 'H', '河': 'H',
-    '山': 'S', '云': 'Y', '贵': 'G', '海': 'H', '津': 'J',
-    '宁': 'N', '新': 'X', '藏': 'Z', '蒙': 'M', '桂': 'G', '青': 'Q', '甘': 'G',
-    '澳': 'A', '台': 'T', '香': 'X', '港': 'G', '东': 'D', '医': 'Y', '科': 'K',
-    '大': 'D', '学': 'X', '院': 'Y', '人': 'R', '民': 'M', '第': 'D', '一': 'Y'
-  };
-  
-  let result = '';
-  for (const char of name) {
-    const upper = char.toUpperCase();
-    if (upper >= 'A' && upper <= 'Z') {
-      result += upper;
-    } else if (pinyinMap[char]) {
-      result += pinyinMap[char];
-    }
-  }
-  return result.substring(0, 10);
-}
 
 @Injectable()
 export class HospitalService {
   constructor(
     @InjectRepository(Hospital)
     private hospitalRepository: Repository<Hospital>,
-    private dataSource: DataSource,
   ) {}
 
   // 省份列表
@@ -64,66 +38,22 @@ export class HospitalService {
     return cities[province] || ['其他'];
   }
 
-  // 分页查询
-  async findAll(page = 1, pageSize = 10, keyword?: string): Promise<{ list: Hospital[]; total: number }> {
-    const qb = this.hospitalRepository.createQueryBuilder('h');
-    if (keyword) {
-      qb.where('h.name LIKE :keyword OR h.pym LIKE :keyword OR h.province LIKE :keyword', { keyword: `%${keyword}%` });
-    }
-    const [list, total] = await qb.orderBy('h.id', 'DESC').skip((page - 1) * pageSize).take(pageSize).getManyAndCount();
-    return { list, total };
-  }
-
-  // 根据ID查询
-  async findOne(id: number): Promise<Hospital> {
-    const hospital = await this.hospitalRepository.findOne({ where: { id } });
-    if (!hospital) throw new NotFoundException(`医院 ID ${id} 不存在`);
-    return hospital;
-  }
-
-  // 创建医院（自动生成拼音码）
-  async create(data: Partial<Hospital>): Promise<Hospital> {
-    // 自动生成拼音码
-    if (data.name && !data.pym) {
-      data.pym = getPinyin(data.name);
-    }
-    const hospital = this.hospitalRepository.create(data);
-    return this.hospitalRepository.save(hospital);
-  }
-
-  // 更新医院
-  async update(id: number, data: Partial<Hospital>): Promise<Hospital> {
-    const hospital = await this.findOne(id);
-    // 如果名称变了，更新拼音码
-    if (data.name && data.name !== hospital.name) {
-      data.pym = getPinyin(data.name);
-    }
-    Object.assign(hospital, data);
-    return this.hospitalRepository.save(hospital);
-  }
-
-  // 删除医院
-  async remove(id: number): Promise<void> {
-    const hospital = await this.findOne(id);
-    await this.hospitalRepository.remove(hospital);
-  }
-
   // 根据医院名称查询售后到期日
   async getSyqByName(name: string): Promise<{ syq: string | null }> {
     try {
-      // 用原生 SQL 查询，和 dict.service.ts 保持一致的方式
-      const sql = `SELECT TOP 1 SYQ FROM xt_ConfigServer WHERE YHMC = '${name}' AND ZuoFeiBZ = '否' AND QY <> '内部'`;
-      const result = await this.hospitalRepository.query(sql);
-      console.log('查询医院售后到期日:', name, '结果:', result);
-      
+      // 用 QueryBuilder 参数绑定，不拼接 SQL（防注入）
+      const result = await this.hospitalRepository.createQueryBuilder('h')
+        .select('h.syq', 'SYQ')
+        .where("h.name = :name AND h.zuofeibz = :no AND h.qy <> :inner", { name, no: '否', inner: '内部' })
+        .limit(1)
+        .getRawMany();
+
       if (result && result.length > 0 && result[0].SYQ) {
         const syqValue = result[0].SYQ;
         // 尝试格式化为 yyyy-MM-dd
         const d = new Date(syqValue);
         if (!isNaN(d.getTime())) {
-          const formatted = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-          console.log('售后到期日格式化后:', formatted);
-          return { syq: formatted };
+          return { syq: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` };
         }
         return { syq: String(syqValue) };
       }

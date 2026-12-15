@@ -6,6 +6,7 @@ import * as fs from 'fs';
 import { FeedbackService } from './feedback.service';
 import { CreateFeedbackDto, UpdateFeedbackDto, QueryFeedbackDto } from './dto/feedback.dto';
 import { DatabaseConfigService } from '../config/config.service';
+import { Public } from '../../common/decorators/public.decorator';
 import { isVideoFile, probeVideoCodec, transcodeToH264 } from '../../common/ffmpeg.util';
 
 // 全局上传路径变量，应用启动时初始化
@@ -219,6 +220,8 @@ export class FeedbackController {
   }
 
   // 访问/下载文件附件（GET /api/feedback/file-uploads/:filename）
+  // 匿名：<a download>/window.open 直链无法携带 Authorization 头，故开放文件直读
+  @Public()
   @Get('file-uploads/:filename')
   getFileAttachment(@Param('filename') filename: string, @Res() res: any) {
     const fileUploadPath = this.configService.getFileUploadPath();
@@ -281,6 +284,8 @@ export class FeedbackController {
 
   // 访问上传的图片文件
   // GET /api/feedback/uploads/:filename
+  // 匿名：<img>/<video> 标签无法携带 Authorization 头，故开放文件直读
+  @Public()
   @Get('uploads/:filename')
   getFile(@Param('filename') filename: string, @Res() res: any) {
     const uploadPath = this.configService.getUploadPath();

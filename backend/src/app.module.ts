@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
 import { ConfigModule as NestConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuthModule } from './modules/auth/auth.module';
@@ -7,9 +8,9 @@ import { FeedbackModule } from './modules/feedback/feedback.module';
 import { HospitalModule } from './modules/hospital/hospital.module';
 import { RoleModule } from './modules/role/role.module';
 import { DictModule } from './modules/dict/dict.module';
-// import { StaffModule } from './modules/staff/staff.module';  // 已停用：人员维护（人员数据源改为 sys_user）
 import { ConfigModule } from './modules/config/config.module';
 import { TemplateModule } from './modules/template/template.module';
+import { JwtAuthGuard } from './modules/auth/guards/jwt-auth.guard';
 
 // 这是应用程序的根模块
 // 类似于 VB6 的工程文件（.vbp），负责注册所有子模块
@@ -67,13 +68,16 @@ import { TemplateModule } from './modules/template/template.module';
     HospitalModule,
     RoleModule,
     DictModule,
-    // StaffModule,  // 已停用：人员维护（人员数据源改为 sys_user）
 
     // 配置管理模块
     ConfigModule,
 
     // 模板维护模块
     TemplateModule,
+  ],
+  // 全局 JWT 守卫：所有接口默认要求登录，标了 @Public() 的除外
+  providers: [
+    { provide: APP_GUARD, useClass: JwtAuthGuard },
   ],
 })
 export class AppModule {}

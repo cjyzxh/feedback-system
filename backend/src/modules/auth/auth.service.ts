@@ -1,5 +1,5 @@
 import { Injectable, UnauthorizedException, Logger } from '@nestjs/common';
-import { randomUUID } from 'crypto';
+import { randomInt, randomUUID } from 'crypto';
 import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -30,12 +30,19 @@ export class AuthService {
   // 存储图片验证码的临时容器（codeId -> 验证码内容 + 过期时间）
   private captchaStore: Map<string, { code: string; expireTime: number }> = new Map();
 
+  // 测试便利开关：仅当 .env 显式设 ALLOW_TEST_USER=1 时，
+  // 才允许"短信失败模拟成功"和"手机号不存在自动建测试用户"。
+  // 生产环境严禁开启（不设该项即默认关闭）
+  private get allowTestUser() {
+    return process.env.ALLOW_TEST_USER === '1';
+  }
+
   // 生成4位随机图片验证码（去掉易混淆字符 I/O/0/1，保证清晰可辨）
   private generateCaptchaCode(): string {
     const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
     let code = '';
     for (let i = 0; i < 4; i++) {
-      code += chars[Math.floor(Math.random() * chars.length)];
+      code += chars[randomInt(0, chars.length)];
     }
     return code;
   }
@@ -43,7 +50,7 @@ export class AuthService {
   // 生成 SVG 图片验证码（不依赖第三方包，手写 SVG 渲染）
   createCaptcha(): { codeId: string; svg: string } {
     const code = this.generateCaptchaCode();
-    const codeId = 'cap_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
+    const codeId = 'cap_' + randomUUID();
     // 5 分钟后过期
     this.captchaStore.set(codeId, { code, expireTime: Date.now() + 5 * 60 * 1000 });
 
@@ -174,8 +181,8 @@ export class AuthService {
       throw new UnauthorizedException('该账号已被停用，请联系管理员');
     }
     
-    // 3. 生成6位随机验证码
-    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    // 3. 生成6位随机验证码（crypto 强随机）
+    const code = String(randomInt(100000, 1000000));
     const expireTime = Date.now() + 10 * 60 * 1000; // 10分钟后过期
     
     // 4. 存储验证码（实际项目应该用 Redis）
@@ -194,9 +201,9 @@ export class AuthService {
       this.logger.log(`验证码发送成功: ${phone}`);
     } catch (error) {
       this.logger.error(`短信发送异常: ${error.message}`);
-      // 在开发环境下，即使发送失败也继续执行，模拟成功
-      if (process.env.NODE_ENV === 'development' || !process.env.NODE_ENV) {
-        this.logger.warn(`开发模式：忽略短信发送失败，模拟成功`);
+      // 测试开关（ALLOW_TEST_USER=1）下忽略发送失败模拟成功，便于本机无短信通道调试
+      if (this.allowTestUser) {
+        this.logger.warn(`测试模式：忽略短信发送失败，模拟成功`);
       } else {
         throw error;
       }
@@ -231,9 +238,9 @@ export class AuthService {
     // 4. 查找用户
     let user = await this.userService.findByPhone(phone);
     
-    // 开发环境下，如果用户不存在，创建一个测试用户
-    if (!user && (process.env.NODE_ENV === 'development' || !process.env.NODE_ENV)) {
-      this.logger.warn(`开发模式：用户不存在，创建测试用户: ${phone}`);
+    // 测试开关（ALLOW_TEST_USER=1）下，手机号对应用户不存在时自动建测试用户
+    if (!user && this.allowTestUser) {
+      this.logger.warn(`测试模式：用户不存在，创建测试用户: ${phone}`);
       user = await this.userService.create({
         username: phone,
         realName: '测试用户',
@@ -286,16 +293,5 @@ export class AuthService {
     const result = { ...userInfo, viewOthers, isAdmin, menuPermissions };
     
     return { token, user: result };
-  }
-
-  // 根据用户ID获取用户信息
-  async getUserInfo(userId: number): Promise<Omit<User, 'password'>> {
-    return this.userService.findById(userId);
-  }
-
-  // 退出登录（JWT 是无状态的，主要由前端清除 Token）
-  async logout(): Promise<void> {
-    // JWT 无状态，后端不需要做特殊处理
-    // 前端只需清除 localStorage 中的 token 即可
   }
 }

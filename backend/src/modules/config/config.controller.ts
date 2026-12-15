@@ -1,15 +1,21 @@
-import { Controller, Get, Post, Body, Query, Logger } from '@nestjs/common';
+import { Controller, Get, Post, Body, Query, Logger, UseGuards } from '@nestjs/common';
 import { DatabaseConfigService } from './config.service';
+import { AdminGuard } from '../auth/guards/admin.guard';
+import { Public } from '../../common/decorators/public.decorator';
 import * as path from 'path';
 import * as fs from 'fs';
 
+// 本控制器全部接口默认要求登录（全局 JWT 守卫）；
+// 数据库/短信/重启等危险配置接口额外要求管理员（AdminGuard）；
+// 仅登录页需要的系统主题/字号/运行状态读取接口匿名开放（@Public）
 @Controller('config')
 export class ConfigController {
   private logger = new Logger(ConfigController.name);
 
   constructor(private configService: DatabaseConfigService) {}
 
-  // 获取数据库配置
+  // 获取数据库配置（管理员，含密码回显）
+  @UseGuards(AdminGuard)
   @Get('database')
   getDatabaseConfig(@Query('type') type?: string) {
     this.logger.log('获取数据库配置, type:', type);
@@ -17,6 +23,8 @@ export class ConfigController {
   }
 
   // 获取应用运行状态（正常模式/安全模式）
+  // 匿名：登录页需要据此判断内置超管是否可用（伪造 token 过不了守卫，必须免鉴权读取）
+  @Public()
   @Get('status')
   getAppStatus() {
     const state = (globalThis as any).appState || { isSafeMode: false };
@@ -30,14 +38,16 @@ export class ConfigController {
     };
   }
 
-  // 测试数据库连接
+  // 测试数据库连接（管理员）
+  @UseGuards(AdminGuard)
   @Post('database/test')
   async testDatabaseConnection(@Body() config: any) {
     this.logger.log('测试数据库连接:', JSON.stringify(config));
     return await this.configService.testConnection(config);
   }
 
-  // 保存数据库配置
+  // 保存数据库配置（管理员）
+  @UseGuards(AdminGuard)
   @Post('database/save')
   saveDatabaseConfig(@Body() config: any) {
     this.logger.log('保存数据库配置:', JSON.stringify(config));
@@ -45,7 +55,8 @@ export class ConfigController {
     return { success, message: success ? '配置保存成功' : '配置保存失败' };
   }
 
-  // 重启后端服务
+  // 重启后端服务（管理员）
+  @UseGuards(AdminGuard)
   @Post('restart')
   restartService() {
     this.logger.log('重启后端服务...');
@@ -116,7 +127,8 @@ setTimeout(() => {
     }
   }
 
-  // 检查数据库结构
+  // 检查数据库结构（管理员）
+  @UseGuards(AdminGuard)
   @Post('database/check')
   async checkDatabaseStructure(@Body() config: any) {
     this.logger.log('检查数据库结构:', JSON.stringify(config));
@@ -130,7 +142,8 @@ setTimeout(() => {
     return { uploadPath };
   }
 
-  // 保存图片上传路径
+  // 保存图片上传路径（管理员）
+  @UseGuards(AdminGuard)
   @Post('upload-path')
   saveUploadPath(@Body() body: any) {
     const uploadPath = body.uploadPath || './uploads';
@@ -146,7 +159,8 @@ setTimeout(() => {
     return { fileUploadPath };
   }
 
-  // 保存文件上传路径
+  // 保存文件上传路径（管理员）
+  @UseGuards(AdminGuard)
   @Post('file-upload-path')
   saveFileUploadPath(@Body() body: any) {
     const fileUploadPath = body.fileUploadPath || './file-uploads';
@@ -155,7 +169,8 @@ setTimeout(() => {
     return { success, message: success ? '文件上传路径保存成功' : '保存失败' };
   }
 
-  // 获取短信服务配置
+  // 获取短信服务配置（管理员，密码返回掩码）
+  @UseGuards(AdminGuard)
   @Get('sms')
   getSmsConfig() {
     this.logger.log('获取短信服务配置');
@@ -167,7 +182,8 @@ setTimeout(() => {
     };
   }
 
-  // 保存短信服务配置
+  // 保存短信服务配置（管理员）
+  @UseGuards(AdminGuard)
   @Post('sms')
   saveSmsConfig(@Body() body: any) {
     this.logger.log('保存短信服务配置:', JSON.stringify({ ...body, password: body.password ? '******' : '' }));
@@ -186,7 +202,8 @@ setTimeout(() => {
     return { success, message: success ? '短信配置保存成功' : '保存失败' };
   }
 
-  // 获取系统默认界面样式（个人未设置时的兜底）
+  // 获取系统默认界面样式（登录页匿名读取，个人未设置时的兜底）
+  @Public()
   @Get('system-theme')
   getSystemTheme() {
     this.logger.log('获取系统默认样式');
@@ -194,7 +211,8 @@ setTimeout(() => {
     return { theme };
   }
 
-  // 保存系统默认界面样式
+  // 保存系统默认界面样式（管理员）
+  @UseGuards(AdminGuard)
   @Post('system-theme')
   saveSystemTheme(@Body() body: any) {
     const theme = body.theme || 'light';
@@ -203,7 +221,8 @@ setTimeout(() => {
     return { success, message: success ? '系统默认样式保存成功' : '保存失败' };
   }
 
-  // 获取系统全局字体字号
+  // 获取系统全局字体字号（启动时匿名读取）
+  @Public()
   @Get('font-size')
   getFontSize() {
     this.logger.log('获取系统字体字号');
@@ -211,7 +230,8 @@ setTimeout(() => {
     return { fontSize };
   }
 
-  // 保存系统全局字体字号
+  // 保存系统全局字体字号（管理员）
+  @UseGuards(AdminGuard)
   @Post('font-size')
   saveFontSize(@Body() body: any) {
     const fontSize = body.fontSize || 'standard';
@@ -221,6 +241,8 @@ setTimeout(() => {
   }
 
   // 获取系统默认缩放模式（auto=等比缩放 / none=原始缩放）
+  // 匿名：登录后布局页裸 fetch 读取（样式类兜底配置，与主题/字号同类）
+  @Public()
   @Get('scale-mode')
   getScaleMode() {
     this.logger.log('获取系统缩放模式');
@@ -228,7 +250,8 @@ setTimeout(() => {
     return { scaleMode };
   }
 
-  // 保存系统默认缩放模式
+  // 保存系统默认缩放模式（管理员）
+  @UseGuards(AdminGuard)
   @Post('scale-mode')
   saveScaleMode(@Body() body: any) {
     const scaleMode = body.scaleMode || 'auto';

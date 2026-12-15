@@ -14,8 +14,13 @@ import { UserService } from '../../user/user.service';
 export class JwtStrategy extends PassportStrategy(Strategy) {
   constructor(private userService: UserService) {
     super({
-      // 从请求头 Authorization: Bearer xxxxx 里取出 token（前端 axios 拦截器自动加的）
-      jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
+      // token 提取顺序：
+      // 1) ?token= 查询参数 —— SSE（EventSource）无法携带请求头，仅此场景使用
+      // 2) Authorization: Bearer xxx —— 常规请求（前端 axios 拦截器自动加）
+      jwtFromRequest: ExtractJwt.fromExtractors([
+        ExtractJwt.fromUrlQueryParameter('token'),
+        ExtractJwt.fromAuthHeaderAsBearerToken(),
+      ]),
       // 是否忽略过期：false = 不忽略，token 过期直接拒绝
       ignoreExpiration: false,
       // 验签密钥：与签发时用的密钥必须一致，否则验不过
